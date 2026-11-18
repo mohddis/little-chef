@@ -35,6 +35,10 @@ a{color:inherit}
 .rows .i{width:44px;height:44px;border-radius:12px;background:var(--onahau);display:grid;place-items:center;font-size:1.3rem}
 .rows small{display:block;font-weight:700;color:var(--ink2);font-size:.82rem}
 .rows b{font:700 1.12rem/1.25 var(--head)}
+.rows a.map{display:inline-block;margin-top:.35rem;font-weight:800;color:var(--blue)}
+.incl{margin:1rem 0 0;background:#fff;border:2px solid var(--blue);border-radius:16px;padding:.8rem 1rem}
+.incl h2{font-size:1.1rem;margin:0 0 .3rem}
+.incl ul{margin:0;padding-left:1.2rem;font-weight:600}
 .note{margin:1rem 0 0;background:var(--tidal);border-radius:16px;padding:.8rem 1rem;font-weight:600}
 .ack{margin-top:1.4rem;text-align:center;background:#fff;border:3px dashed var(--blue);border-radius:22px;padding:1.3rem}
 .ack h2{font-size:1.4rem;margin-bottom:.3rem}
@@ -60,12 +64,16 @@ a{color:inherit}
   <a href="index.html"><img class="logo" src="assets/logo.webp" alt="Little Chef by Pista House"></a>
   <div class="card" id="card"><div class="state"><img src="assets/mascot.webp" alt=""><b>Loading your booking…</b></div></div>
   <p class="help">Questions? Call or WhatsApp <a id="phone" href="tel:+919133308091">+91 91333 08091</a></p>
+  <p class="help" style="margin-top:.4rem">📍 <a id="mapsHelp" href="https://www.google.com/maps/search/?api=1&amp;query=Pista+House+Factory+Shamshabad+Hyderabad" target="_blank" rel="noopener">Pista House Factory, Shamshabad on Google Maps</a></p>
 </div>
 <script>
 (function(){
   var CFG=window.LC_CONFIG||{}, card=document.getElementById('card');
   var MONL=['January','February','March','April','May','June','July','August','September','October','November','December'], DAYL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   var id=new URLSearchParams(location.search).get('id')||'';
+  var MAPS=CFG.MAPS_URL||'https://www.google.com/maps/search/?api=1&query=Pista+House+Factory+Shamshabad+Hyderabad';
+  var INCLUDED=CFG.INCLUDED||[];
+  document.getElementById('mapsHelp').href=MAPS;
   if(CFG.PHONE_DISPLAY){ var p=document.getElementById('phone'); p.textContent=CFG.PHONE_DISPLAY; p.href='tel:+'+(CFG.WHATSAPP||'') }
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function pd(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null}
@@ -85,12 +93,13 @@ a{color:inherit}
     if(b.status==='Requested') return state('Request received!','Your request '+esc(b.ref)+' is with our team. We will contact you to confirm the date.');
     if(b.status==='Cancelled') return state('This visit has been cancelled','Please contact our team if you would like to book a new date.');
     var who=b.schoolName||'Your group', done=b.status==='Completed';
-    var rows=[['📅','Date',dLong(b.visitDate)],['⏰','Time',b.startTime?t12(b.startTime)+(b.endTime?' to '+t12(b.endTime):''):'Our team will share the time'],['👧','Students',b.students],['🧑‍🏫','Teachers',b.teachers],['🎓','Classes',b.classes],['📍','Venue',(CFG.FACTORY_ADDRESS||'Pista House Factory, Shamshabad, Hyderabad')]].filter(function(r){return r[2]});
+    var rows=[['📅','Date',dLong(b.visitDate)],['⏰','Time',b.startTime?t12(b.startTime)+(b.endTime?' to '+t12(b.endTime):''):'Our team will share the time'],['👧','Students',b.students],['🧑‍🏫','Teachers',b.teachers],['🎓','Classes',b.classes],['📍','Venue',(CFG.FACTORY_ADDRESS||'Pista House Factory, Shamshabad, Hyderabad'),'<a class="map" href="'+esc(MAPS)+'" target="_blank" rel="noopener">🗺 Open in Google Maps</a>']].filter(function(r){return r[2]});
     card.innerHTML='<div class="hero"><div><small>'+(done?'VISIT COMPLETED':'VISIT CONFIRMED')+' · '+esc(b.ref)+'</small><h1>'+(done?'Thank you for visiting, ':'See you soon, ')+esc(who)+'!</h1><p>Little Chef Factory Experience</p></div><img src="assets/mascot.webp" alt=""></div>'+
-      '<div class="body"><ul class="rows">'+rows.map(function(r){return '<li><span class="i" aria-hidden="true">'+r[0]+'</span><div><small>'+r[1]+'</small><b>'+esc(r[2])+'</b></div></li>'}).join('')+'</ul>'+
+      '<div class="body"><ul class="rows">'+rows.map(function(r){return '<li><span class="i" aria-hidden="true">'+r[0]+'</span><div><small>'+r[1]+'</small><b>'+esc(r[2])+'</b>'+(r[3]||'')+'</div></li>'}).join('')+'</ul>'+
+      (INCLUDED.length?'<div class="incl"><h2>🎁 What’s included for every student</h2><ul>'+INCLUDED.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+
       (b.schoolNote?'<p class="note">📝 '+esc(b.schoolNote)+'</p>':'')+
       (done?'':'<div class="ack" id="ack">'+(b.schoolAck?ackDone():'<h2>Please confirm your visit</h2><p>Tap below so our team knows '+esc(who)+' is coming.</p><button class="btn btn-blue" type="button" id="ackBtn">✅ Yes, we confirm our visit</button><p id="ackErr" style="color:#C2283A;font-weight:700;margin:.8rem 0 0"></p>')+'</div>')+
-      '<div class="btns">'+(done?'':'<a class="btn" href="#" id="ics">📆 Add to calendar</a>')+'<a class="btn" href="'+(CFG.MAPS_URL||'#')+'" target="_blank" rel="noopener">🗺 Directions</a><button class="btn" type="button" onclick="window.print()">🖨 Print</button></div></div>';
+      '<div class="btns">'+(done?'':'<a class="btn" href="#" id="ics">📆 Add to calendar</a>')+'<a class="btn" href="'+esc(MAPS)+'" target="_blank" rel="noopener">🗺 Directions</a><button class="btn" type="button" onclick="window.print()">🖨 Print</button></div></div>';
     var ab=document.getElementById('ackBtn');
     if(ab) ab.onclick=function(){
       ab.disabled=true; ab.textContent='Sending…';
@@ -106,7 +115,7 @@ a{color:inherit}
   function download(b){
     var s=utc(b.visitDate,b.startTime||'10:00'), e=utc(b.visitDate,b.endTime||(b.startTime?'':'12:00'))||s;
     if(!s) return;
-    var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Little Chef//EN','BEGIN:VEVENT','UID:'+id+'@littlechefs.in','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART:'+s,'DTEND:'+e,'SUMMARY:Little Chef Factory Experience','LOCATION:'+(CFG.FACTORY_ADDRESS||'').replace(/,/g,'\\,'),'DESCRIPTION:'+(b.ref||'')+' – '+(CFG.SITE_URL||'')+'/confirmation.html?id='+id,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+    var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Little Chef//EN','BEGIN:VEVENT','UID:'+id+'@littlechefs.in','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),'DTSTART:'+s,'DTEND:'+e,'SUMMARY:Little Chef Factory Experience','LOCATION:'+(CFG.FACTORY_ADDRESS||'').replace(/,/g,'\\,'),'URL:'+MAPS,'DESCRIPTION:'+(b.ref||'')+' – '+(CFG.SITE_URL||'')+'/confirmation.html?id='+id,'END:VEVENT','END:VCALENDAR'].join('\r\n');
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='little-chef-visit.ics'; document.body.appendChild(a); a.click(); a.remove();
   }
 })();

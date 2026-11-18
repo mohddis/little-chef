@@ -334,6 +334,32 @@ button{font:inherit; color:inherit}
 .thanks p{max-width:44ch; margin:0 auto 1.4rem}
 .form-card.done .thanks{display:block}
 .form-card.done form{display:none}
+.school-only{margin:0 0 1.2rem; padding:.7rem 1rem; border-radius:var(--r-sm); background:var(--tidal); border:2px solid var(--blue); font-weight:700}
+/* booking calendar: only open dates can be picked */
+.dp{background:#fff; border:var(--line); border-radius:var(--r-md,18px); padding:.9rem}
+.dp-pick{display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.8rem}
+.dp-pick button{flex:1 1 180px; text-align:left; border:2px solid var(--onahau); background:var(--lace); color:var(--blue); border-radius:var(--r-sm); padding:.55rem .8rem; font:700 .9rem/1.25 var(--body); cursor:pointer}
+.dp-pick button small{display:block; font-weight:600; color:var(--ink-soft)}
+.dp-pick button[aria-pressed="true"]{border-color:var(--blue); box-shadow:0 0 0 2px var(--blue)}
+.dp-top{display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.5rem}
+.dp-top b{font:800 1.15rem/1 var(--head)}
+.dp-top button{width:40px; height:40px; border-radius:50%; border:2px solid var(--blue); background:#fff; color:var(--blue); font:800 1.2rem/1 var(--body); cursor:pointer}
+.dp-top button:disabled{opacity:.3; cursor:default}
+.dp-grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center}
+.dp-grid .wd{font-size:.75rem; font-weight:800; color:var(--ink-soft); padding:.2rem 0}
+.dp-grid button{aspect-ratio:1/1; min-height:38px; border-radius:12px; border:2px solid var(--onahau); background:var(--tidal); color:var(--blue); font:800 .95rem/1 var(--body); cursor:pointer; position:relative}
+.dp-grid button:hover:not(:disabled){border-color:var(--blue)}
+.dp-grid button:focus-visible{outline:3px solid var(--sand); outline-offset:2px}
+.dp-grid button:disabled{background:#EEF1F6; border-color:#EEF1F6; color:#A5AEC8; text-decoration:line-through; cursor:not-allowed}
+.dp-grid button.p1{background:var(--blue); border-color:var(--blue); color:#fff}
+.dp-grid button.p2{background:var(--sand); border-color:var(--blue)}
+.dp-grid button.p1::after,.dp-grid button.p2::after{position:absolute; top:2px; right:4px; font-size:.6rem}
+.dp-grid button.p1::after{content:"1"} .dp-grid button.p2::after{content:"2"}
+.dp-legend{display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin:.7rem 0 0; font-size:.82rem; font-weight:700; color:var(--ink-soft)}
+.dp-legend i{display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:.3rem; border:2px solid var(--onahau); background:var(--tidal)}
+.dp-legend i.x{background:#EEF1F6; border-color:#EEF1F6} .dp-legend i.s{background:var(--blue); border-color:var(--blue)}
+.dp-note{margin:.5rem 0 0; font-size:.82rem; font-weight:700; color:var(--ink-soft)}
+.field.bad .dp{border-color:#C2283A}
 .form-error{display:none; margin:1rem 0 0; padding:.8rem 1rem; border-radius:var(--r-sm); background:#FDE7E3; border:2px solid #C2283A; color:#8E1B2A; font-weight:700}
 @media (max-width:900px){ .book-grid{grid-template-columns:1fr} .book-side img{display:none} }
 @media (max-width:560px){ .fields{grid-template-columns:1fr} .form-foot .btn{width:100%} }
@@ -917,11 +943,11 @@ button{font:inherit; color:inherit}
 <!-- FAQ -->
 <section class="section" id="faq">
   <div class="wrap">
-    <div class="section-head"><h2>Questions parents and schools ask</h2><p class="lede">Can’t find your answer? Call or WhatsApp us on +91 91333 08091.</p></div>
+    <div class="section-head"><h2>Questions schools ask</h2><p class="lede">Can’t find your answer? Call or WhatsApp us on +91 91333 08091.</p></div>
     <div class="faq-list">
       <details><summary>How long is the Little Chef experience?</summary><p>About 90 to 120 minutes, depending on the programme and group size.</p></details>
       <details><summary>What age group can join?</summary><p>Little Chef is designed for children aged 4 to 14, with activities adapted to each age group.</p></details>
-      <details><summary>Is Little Chef only for schools?</summary><p>No. Schools are our main visitors, and families and private groups can request a booking too, subject to availability.</p></details>
+      <details><summary>Is Little Chef only for schools?</summary><p>Yes. The Little Chef factory visit is a programme for school groups, booked by the school. If you are a parent, please share this page with your child’s school.</p></details>
       <details><summary>How many students can a school bring?</summary><p>We recommend 25 to 40 students per visit, with one teacher for every 20 students.</p></details>
       <details><summary>Will children enter working production areas?</summary><p>Children follow designated, guided routes. Access to production areas is controlled to meet safety and hygiene requirements.</p></details>
       <details><summary>What does each child take home?</summary><p>An official Little Chef certificate, a Factory Passport, a special Pista House cookie box and a group photo memory.</p></details>
@@ -941,8 +967,8 @@ button{font:inherit; color:inherit}
       </div>
       <ul class="contact">
         <li><span class="ci" aria-hidden="true">📞</span><div><a href="tel:+919133308091">+91 91333 08091</a><small>Call or WhatsApp</small></div></li>
-        <li><span class="ci" aria-hidden="true">✉️</span><div><a href="mailto:help@littlechefs.in">help@littlechefs.in</a><small>School and general enquiries</small></div></li>
-        <li><span class="ci" aria-hidden="true">📍</span><div><b>Pista House Factory</b><small>Shamshabad, Sayyed Guda, Hyderabad, Telangana 501218</small></div></li>
+        <li><span class="ci" aria-hidden="true">✉️</span><div><a href="mailto:help@littlechefs.in">help@littlechefs.in</a><small>School enquiries</small></div></li>
+        <li><span class="ci" aria-hidden="true">📍</span><div><a href="https://www.google.com/maps/search/?api=1&amp;query=Pista+House+Factory+Shamshabad+Hyderabad" data-cfg-href="MAPS_URL" target="_blank" rel="noopener">Pista House Factory</a><small>Shamshabad, Sayyed Guda, Hyderabad, Telangana 501218</small><small><a href="https://www.google.com/maps/search/?api=1&amp;query=Pista+House+Factory+Shamshabad+Hyderabad" data-cfg-href="MAPS_URL" target="_blank" rel="noopener" style="color:var(--tidal)">🗺 Open in Google Maps</a></small></div></li>
       </ul>
       <img src="assets/mascot.webp" alt="" width="553" height="560" loading="lazy">
     </div>
@@ -950,22 +976,27 @@ button{font:inherit; color:inherit}
     <div class="form-card" id="formCard">
       <form id="bookForm" novalidate>
         <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave empty<input name="company_site" tabindex="-1" autocomplete="off"></label></div>
-        <fieldset class="who">
-          <legend>I'm booking as</legend>
-          <label><input type="radio" name="bookingFor" value="School" checked><span>🏫 A school</span></label>
-          <label><input type="radio" name="bookingFor" value="Parent"><span>👨‍👩‍👧 A parent or family</span></label>
-        </fieldset>
+        <input type="hidden" name="bookingFor" value="School">
+        <p class="school-only">🏫 Factory visits are for school groups. Please ask your school’s coordinator to book.</p>
         <div class="fields">
-          <div class="field" id="schoolField"><label for="f-school">School name</label><input id="f-school" name="schoolName" autocomplete="organization" maxlength="120"><div class="err">Add your school's name.</div></div>
+          <div class="field" id="schoolField"><label for="f-school">School name</label><input id="f-school" name="schoolName" autocomplete="organization" required maxlength="120"><div class="err">Add your school's name.</div></div>
           <div class="field"><label for="f-name" id="nameLabel">Coordinator name</label><input id="f-name" name="contactName" autocomplete="name" required maxlength="80"><div class="err">Add your name so we know who to call.</div></div>
           <div class="field"><label for="f-phone">Mobile number</label><input id="f-phone" name="mobile" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+\s\-]{10,16}" placeholder="10-digit mobile"><div class="err">Enter a valid mobile number.</div></div>
           <div class="field"><label for="f-email">Email <small>(optional)</small></label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="120"><div class="err">Enter an email like name@school.com.</div></div>
-          <div class="field"><label for="f-kids">Number of children</label><input id="f-kids" name="children" type="number" min="1" max="200" inputmode="numeric" required><div class="err">Enter how many children are coming.</div></div>
+          <div class="field"><label for="f-kids">Number of students</label><input id="f-kids" name="children" type="number" min="1" max="200" inputmode="numeric" required><div class="err">Enter how many students are coming.</div></div>
           <div class="field"><label for="f-staff" id="staffLabel">Teachers / staff coming</label><input id="f-staff" name="staff" type="number" min="0" max="50" inputmode="numeric"><div class="err">Enter a number.</div></div>
-          <div class="field"><label for="f-classes">Classes / age group</label><input id="f-classes" name="classes" required maxlength="60" placeholder="e.g. Classes 3–6 or ages 7–10"><div class="err">Tell us the classes or ages.</div></div>
+          <div class="field"><label for="f-classes">Classes</label><input id="f-classes" name="classes" required maxlength="60" placeholder="e.g. Classes 3–6"><div class="err">Tell us which classes are coming.</div></div>
           <div class="field"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" required maxlength="60" value="Hyderabad"><div class="err">Add your city.</div></div>
-          <div class="field"><label for="f-date">Preferred date</label><input id="f-date" name="preferredDate" type="date" required><div class="err">Pick a date from tomorrow onwards.</div></div>
-          <div class="field"><label for="f-alt">Second choice date <small>(optional)</small></label><input id="f-alt" name="alternateDate" type="date"></div>
+          <div class="field full" id="dateField"><span class="label" id="dateLabel" style="display:block;font-weight:800;font-size:.95rem;margin-bottom:.35rem">Visit date <small style="font-weight:600;color:var(--ink-soft)">(only open dates can be picked)</small></span>
+            <input type="hidden" id="f-date" name="preferredDate"><input type="hidden" id="f-alt" name="alternateDate">
+            <div class="dp" id="dp" role="group" aria-labelledby="dateLabel">
+              <div class="dp-pick"><button type="button" id="dpP1" aria-pressed="true">Preferred date<small id="dpV1">Tap an open date</small></button><button type="button" id="dpP2" aria-pressed="false">Second choice <small id="dpV2">Optional</small></button></div>
+              <div class="dp-top"><button type="button" id="dpPrev" aria-label="Previous month">‹</button><b id="dpMonth" aria-live="polite"></b><button type="button" id="dpNext" aria-label="Next month">›</button></div>
+              <div class="dp-grid" id="dpGrid"></div>
+              <div class="dp-legend"><span><i></i>Open</span><span><i class="x"></i>Booked, holiday or closed</span><span><i class="s"></i>Your choice</span></div>
+              <p class="dp-note" id="dpNote" hidden></p>
+            </div>
+            <div class="err">Pick an open date for your visit.</div></div>
           <div class="field full"><label for="f-time">Preferred time</label><select id="f-time" name="preferredTime" required><option value="">Choose a time</option><option>Morning (9 am – 12 pm)</option><option>Afternoon (12 pm – 3 pm)</option><option>Any time</option></select><div class="err">Choose a time.</div></div>
           <div class="field full"><label for="f-notes">Anything we should know? <small>(optional)</small></label><textarea id="f-notes" name="notes" maxlength="600" placeholder="Allergies, accessibility needs, bus timings, special celebrations"></textarea></div>
         </div>
@@ -1062,45 +1093,100 @@ var WHATSAPP_NUMBER = CFG.WHATSAPP || "919133308091";
   /* oath */
   $('#oathBtn').addEventListener('click',function(){ confetti(70); this.textContent='Promise made! ⭐'; });
 
-  /* booking form */
-  var form=$('#bookForm'), card=$('#formCard'), schoolField=$('#schoolField'), schoolInput=$('#f-school');
-  function setWho(v){
-    var r=$('input[name="bookingFor"][value="'+v+'"]',form); if(r) r.checked=true;
-    var school=v==='School';
-    schoolField.style.display=school?'':'none'; schoolInput.required=school;
-    $('#nameLabel').textContent=school?'Coordinator name':'Parent name';
-    $('#staffLabel').textContent=school?'Teachers / staff coming':'Adults coming';
+  /* booking form (schools only) */
+  var form=$('#bookForm'), card=$('#formCard');
+
+  /* booking calendar: schools can only pick open dates */
+  var MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function isoOf(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2) }
+  function addDays(d,n){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n) }
+  function pdate(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null }
+  function nice(s){ var d=pdate(s); return d?DAYS[d.getDay()]+', '+d.getDate()+' '+MONL[d.getMonth()].slice(0,3)+' '+d.getFullYear():'' }
+  var today=new Date(); today=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  // Until the live calendar loads: tomorrow onwards, 6 months ahead, Sundays closed.
+  var av={from:isoOf(addDays(today,1)), to:isoOf(addDays(today,180)), closedDays:[0], unavailable:[], live:false};
+  var dp={y:today.getFullYear(), m:today.getMonth(), slot:1};
+  function isOpen(s){
+    if(!s||s<av.from||s>av.to) return false;
+    if(av.unavailable.indexOf(s)>-1) return false;
+    if(!av.live && av.closedDays.indexOf(pdate(s).getDay())>-1) return false; // the live list already includes closed days
+    return true;
   }
-  $$('input[name="bookingFor"]',form).forEach(function(r){r.addEventListener('change',function(){setWho(r.value)})});
-  $$('[data-who]').forEach(function(a){a.addEventListener('click',function(){setWho(a.getAttribute('data-who')==='school'?'School':'Parent')})});
-  setWho('School');
+  function setSlot(n){ dp.slot=n; $('#dpP1').setAttribute('aria-pressed',n===1); $('#dpP2').setAttribute('aria-pressed',n===2) }
+  function drawDp(){
+    var first=new Date(dp.y,dp.m,1), lead=first.getDay(), dim=new Date(dp.y,dp.m+1,0).getDate();
+    var p1=$('#f-date').value, p2=$('#f-alt').value, h=DAYS.map(function(d){return '<span class="wd">'+d.slice(0,2)+'</span>'}).join('');
+    for(var i=0;i<lead;i++) h+='<span></span>';
+    for(var d=1;d<=dim;d++){
+      var s=isoOf(new Date(dp.y,dp.m,d)), ok=isOpen(s);
+      h+='<button type="button" data-d="'+s+'"'+(ok?'':' disabled')+' class="'+(s===p1?'p1':s===p2?'p2':'')+'" aria-label="'+nice(s)+(ok?'':', not available')+(s===p1?', preferred date':s===p2?', second choice':'')+'">'+d+'</button>';
+    }
+    $('#dpGrid').innerHTML=h;
+    $('#dpMonth').textContent=MONL[dp.m]+' '+dp.y;
+    var fromD=pdate(av.from), toD=pdate(av.to);
+    $('#dpPrev').disabled=(dp.y<fromD.getFullYear())||(dp.y===fromD.getFullYear()&&dp.m<=fromD.getMonth());
+    $('#dpNext').disabled=(dp.y>toD.getFullYear())||(dp.y===toD.getFullYear()&&dp.m>=toD.getMonth());
+    $('#dpV1').textContent=p1?nice(p1):'Tap an open date';
+    $('#dpV2').textContent=p2?nice(p2):'Optional';
+    $$('#dpGrid button').forEach(function(b){ b.addEventListener('click',function(){ pick(b.getAttribute('data-d')) }) });
+  }
+  function pick(s){
+    var p1=$('#f-date'), p2=$('#f-alt');
+    if(s===p1.value){ p1.value=p2.value; p2.value=''; setSlot(1) }
+    else if(s===p2.value){ p2.value=''; setSlot(2) }
+    else if(dp.slot===1||!p1.value){ p1.value=s; setSlot(2) }
+    else { p2.value=s }
+    if(p1.value) $('#dateField').classList.remove('bad');
+    drawDp();
+  }
+  function dpReset(){ $('#f-date').value=''; $('#f-alt').value=''; setSlot(1); var f=pdate(av.from); dp.y=f.getFullYear(); dp.m=f.getMonth(); drawDp() }
+  $('#dpP1').addEventListener('click',function(){ setSlot(1) });
+  $('#dpP2').addEventListener('click',function(){ setSlot(2) });
+  $('#dpPrev').addEventListener('click',function(){ if(--dp.m<0){dp.m=11;dp.y--} drawDp() });
+  $('#dpNext').addEventListener('click',function(){ if(++dp.m>11){dp.m=0;dp.y++} drawDp() });
+  function loadAvailability(){
+    if(!CFG.API_URL) return Promise.resolve();
+    return fetch(CFG.API_URL+'?action=availability').then(function(r){return r.json()}).then(function(j){
+      if(!j.ok||!j.unavailable) throw new Error('bad');
+      av={from:j.from, to:j.to, closedDays:j.closedDays||[], unavailable:j.unavailable, live:true};
+      // drop any choice that has just become unavailable
+      if($('#f-alt').value && !isOpen($('#f-alt').value)) $('#f-alt').value='';
+      if($('#f-date').value && !isOpen($('#f-date').value)){ $('#f-date').value=$('#f-alt').value; $('#f-alt').value='' }
+      $('#dpNote').hidden=true;
+    }).catch(function(){
+      var n=$('#dpNote'); n.hidden=false; n.textContent='We couldn’t load the latest open dates. Our team will confirm your date when they call you.';
+    }).then(function(){
+      var f=pdate(av.from); if(dp.y<f.getFullYear()||(dp.y===f.getFullYear()&&dp.m<f.getMonth())){ dp.y=f.getFullYear(); dp.m=f.getMonth() }
+      drawDp();
+    });
+  }
+  drawDp(); loadAvailability();
 
-  var tmr=new Date(); tmr.setDate(tmr.getDate()+1);
-  var minDate=new Date(tmr.getTime()-tmr.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  $('#f-date').min=minDate; $('#f-alt').min=minDate;
-
-  form.addEventListener('input',function(e){var f=e.target.closest('.field'); if(f && e.target.checkValidity()) f.classList.remove('bad')});
+  form.addEventListener('input',function(e){var f=e.target.closest('.field'); if(f && e.target.checkValidity && e.target.checkValidity()) f.classList.remove('bad')});
 
   function validate(){
     var first=null;
     $$('input,select,textarea',form).forEach(function(el){
-      if(el.type==='radio') return;
+      if(el.type==='radio'||el.type==='hidden') return;
       var f=el.closest('.field'); if(!f||f.style.display==='none') return;
       var ok=el.checkValidity() && (!el.required || String(el.value).trim()!=='');
       f.classList.toggle('bad',!ok); if(!ok && !first) first=el;
     });
+    var dOk=isOpen($('#f-date').value); $('#dateField').classList.toggle('bad',!dOk);
+    if(!dOk && !first) first=$('#dpP1');
     return first;
   }
   function collect(){
     var fd=new FormData(form), o={};
     fd.forEach(function(v,k){o[k]=String(v).trim()});
-    if(o.bookingFor!=='School') o.schoolName='';
+    o.bookingFor='School';
     o.submittedAt=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
     o.page=location.href;
     return o;
   }
   function waText(o){
-    var L=['*New Little Chef booking request*','Booking for: '+o.bookingFor];
+    var L=['*New Little Chef school booking request*'];
     if(o.schoolName) L.push('School: '+o.schoolName);
     L.push('Name: '+o.contactName,'Mobile: '+o.mobile);
     if(o.email) L.push('Email: '+o.email);
@@ -1124,14 +1210,15 @@ var WHATSAPP_NUMBER = CFG.WHATSAPP || "919133308091";
     fetch(CFG.API_URL,{method:'POST',body:JSON.stringify({action:'submit',data:o})})
       .then(function(r){return r.json()})
       .then(function(j){
-        if(!j.ok) throw new Error(j.error||'Error');
+        if(!j.ok && j.code==='DATE'){ loadAvailability(); var e=new Error(j.error); e.shown=true; throw e }
+        if(!j.ok){ var e2=new Error(j.error||'Error'); e2.shown=!!j.error; throw e2 }
         $('#thanksRef').textContent=j.ref; $('#thanksRefBox').hidden=false;
         done('Thank you! Your request has reached the Little Chef team. We will call you within one working day to confirm the date, and then send your confirmation by email and WhatsApp.');
       })
-      .catch(function(){ fail('We couldn’t send your request just now. Please check your internet connection and try again, or call us on '+(CFG.PHONE_DISPLAY||'+91 91333 08091')+'.') })
+      .catch(function(err){ if(err&&err.shown) return fail(err.message); fail('We couldn’t send your request just now. Please check your internet connection and try again, or call us on '+(CFG.PHONE_DISPLAY||'+91 91333 08091')+'.') })
       .then(function(){ btn.disabled=false; btn.textContent='Request booking' });
   });
-  $('#againBtn').addEventListener('click',function(){ form.reset(); setWho('School'); card.classList.remove('done'); $('#f-school').focus() });
+  $('#againBtn').addEventListener('click',function(){ form.reset(); dpReset(); loadAvailability(); card.classList.remove('done'); $('#f-school').focus() });
 
   /* config links */
   $$('[data-cfg-href]').forEach(function(a){ var v=CFG[a.getAttribute('data-cfg-href')]; if(v){ a.href=v; a.hidden=false } else if(a.hasAttribute('data-hide-empty')) a.hidden=true; });

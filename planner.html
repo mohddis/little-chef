@@ -204,6 +204,20 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
 .dots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--blue);display:block}
 .dots i.Confirmed{background:var(--tidal)} .dots i.Completed{background:var(--scandal)} .dots i.Requested{background:#fff;border-style:dashed}
 @media(max-width:760px){.cal-grid .day{min-height:64px;padding:.25rem}.ev{display:none}.dots{display:flex}.dtop small{display:none}.cal-head div{font-size:.72rem}.warn{display:none}}
+.cal-grid .day.closed{background:repeating-linear-gradient(135deg,#F1F3F8 0 6px,#E6EAF2 6px 12px)}
+.cal-grid .day.closed .dn{color:#8A94B8;text-decoration:line-through}
+.cal-grid .day.out.closed{opacity:.6}
+.blk{display:block;font-size:.7rem;font-weight:800;color:#6B4A00;background:var(--sand);border-radius:6px;padding:.1rem .3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-legend span.lg-closed::before{background:repeating-linear-gradient(135deg,#F1F3F8 0 3px,#D6DBE7 3px 6px)}
+.avail{margin:0 0 1rem;padding:.8rem 1rem;border:2px solid var(--blue);border-radius:16px;background:#fff;display:grid;gap:.6rem}
+.avail b{font-family:var(--head)}
+.avail .row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.avail label.wd{display:inline-flex;align-items:center;gap:.25rem;border:2px solid var(--blue);border-radius:999px;padding:.25rem .6rem;font-weight:800;font-size:.85rem;cursor:pointer;background:#fff}
+.avail label.wd:has(input:checked){background:#F2C7C0}
+.avail input[type=date],.avail input[type=text],.blockbox input{border:2px solid var(--blue);border-radius:10px;padding:.35rem .5rem;font:inherit;font-weight:700;color:var(--blue);background:#fff}
+.avail .hint,.blockbox .hint{font-size:.8rem;color:var(--ink2);margin:0}
+.blockbox{margin:0 0 .8rem;padding:.7rem .9rem;border-radius:14px;background:#F6FBFC;border:2px dashed var(--blue);display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.blockbox.is-closed{background:#FFF5E1;border-style:solid}
 .daypanel{margin:1rem 0 2rem}
 .daypanel h3{font-size:1.2rem;margin-bottom:.6rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:center}
 .datewarn{margin:.6rem 0 0;padding:.6rem .8rem;border-radius:12px;background:#FDE7E3;border:2px solid #C2283A;color:#8E1B2A;font-weight:700;font-size:.88rem}
@@ -287,12 +301,11 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
     <div class="dh"><h2 id="dlgTitle">Confirm visit</h2><button class="round" type="button" id="dlgX" aria-label="Close">✕</button></div>
     <div class="db" id="dlgBody">
       <div class="grid">
-        <div class="f"><label for="v-bookingFor">Booking for</label><select id="v-bookingFor"><option>School</option><option>Parent</option></select></div>
         <div class="f"><label for="v-status">Status</label><select id="v-status"><option>Requested</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></div>
-        <div class="f full"><label for="v-schoolName">School / group name</label><input id="v-schoolName" maxlength="120"></div>
+        <div class="f full"><label for="v-schoolName">School name</label><input id="v-schoolName" maxlength="120"></div>
         <div class="f"><label for="v-contactName">Contact person</label><input id="v-contactName" maxlength="80" required></div>
         <div class="f"><label for="v-mobile">Mobile</label><input id="v-mobile" type="tel" maxlength="20" required></div>
-        <div class="f full"><label for="v-email">Email (confirmation is sent here)</label><input id="v-email" type="email" maxlength="120"></div>
+        <div class="f full"><label for="v-email">Email (invitation is sent here)</label><input id="v-email" type="email" maxlength="120"></div>
       </div>
       <p class="sect">Visit details</p>
       <div class="grid3">
@@ -364,7 +377,7 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
 (function(){
   var CFG=window.LC_CONFIG||{}, $=function(s,c){return (c||document).querySelector(s)}, $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MONL=['January','February','March','April','May','June','July','August','September','October','November','December'], DAY=['SUN','MON','TUE','WED','THU','FRI','SAT'], DAYL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  var auth=null, visits=[], tab='dashboard', q='', editing=null, now=new Date(), view={y:now.getFullYear(),m:now.getMonth()};
+  var auth=null, visits=[], blocked=[], closedDays=[0], tab='dashboard', q='', editing=null, now=new Date(), view={y:now.getFullYear(),m:now.getMonth()};
   var today=iso(now);
 
   function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -409,7 +422,7 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
   $('#lockBtn').onclick=function(){ if(auth&&auth.token) api('logout').catch(function(){}); signOut() };
 
   async function load(){
-    var j=await api('list'); visits=j.visits||[];
+    var j=await api('list'); visits=j.visits||[]; gotAvail(j);
     lastReq=visits.filter(function(v){return v.status==='Requested'}).length; document.title=(lastReq?'('+lastReq+') ':'')+'Visit Planner | Little Chef';
     $('#syncInfo').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
     render();
@@ -460,11 +473,12 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
     var contact='<span>👤 <b>'+esc(v.contactName||'—')+'</b></span>'+(v.mobile?'<span>📞 <a href="tel:'+esc(v.mobile)+'">'+esc(v.mobile)+'</a></span>':'')+(v.email?'<span>✉️ <a href="mailto:'+esc(v.email)+'">'+esc(v.email)+'</a></span>':'')+(v.city?'<span>📍 '+esc(v.city)+'</span>':'');
     var pills='<span class="pill p-'+esc(v.status)+'">'+esc(v.status)+'</span>';
     if(isConf) pills+= v.schoolAck?'<span class="pill p-ack">✓ School confirmed</span>':'<span class="pill p-wait">Waiting for school</span>';
-    if(v.emailSent) pills+='<span class="pill p-ack">✉️ Email sent</span>';
+    if(v.emailSent) pills+='<span class="pill p-ack">✉️ Invitation emailed</span>';
+    if(v.reminderSent) pills+='<span class="pill p-ack">⏰ Reminder emailed</span>';
     var notes=(v.notes?'<div class="note">💬 '+esc(v.notes)+'</div>':'')+(v.internalNote?'<div class="note" style="background:var(--onahau)">🔒 '+esc(v.internalNote)+'</div>':'');
     var a='';
     if(isReq) a='<button class="btn btn-blue btn-sm" data-act="confirm" data-id="'+esc(v.id)+'">✅ Confirm visit</button><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/'+waNum(v.mobile)+'">WhatsApp</a><button class="btn btn-sm" data-act="edit" data-id="'+esc(v.id)+'">Edit</button><button class="btn btn-red btn-sm" data-act="cancel" data-id="'+esc(v.id)+'">Decline</button>';
-    else if(isConf) a='<button class="btn btn-wa btn-sm" data-act="wa" data-id="'+esc(v.id)+'">Send WhatsApp confirmation</button><button class="btn btn-sm" data-act="copy" data-id="'+esc(v.id)+'">Copy link</button><button class="btn btn-sm" data-act="notice" data-id="'+esc(v.id)+'">🖨 Staff notice</button><button class="btn btn-tidal btn-sm" data-act="complete" data-id="'+esc(v.id)+'">Mark done</button><button class="btn btn-sm" data-act="edit" data-id="'+esc(v.id)+'">Edit</button><button class="btn btn-red btn-sm" data-act="cancel" data-id="'+esc(v.id)+'">Cancel</button>';
+    else if(isConf) a='<button class="btn btn-wa btn-sm" data-act="wa" data-id="'+esc(v.id)+'">Send WhatsApp invitation</button>'+(date(v)>=today?'<button class="btn btn-wa btn-sm" data-act="remindWa" data-id="'+esc(v.id)+'">⏰ WhatsApp reminder</button>'+(v.email?'<button class="btn btn-sm" data-act="remindMail" data-id="'+esc(v.id)+'">'+(v.reminderSent?'✉️ Resend reminder email':'✉️ Email reminder')+'</button>':''):'')+'<button class="btn btn-sm" data-act="copy" data-id="'+esc(v.id)+'">Copy link</button><button class="btn btn-sm" data-act="notice" data-id="'+esc(v.id)+'">🖨 Staff notice</button><button class="btn btn-tidal btn-sm" data-act="complete" data-id="'+esc(v.id)+'">Mark done</button><button class="btn btn-sm" data-act="edit" data-id="'+esc(v.id)+'">Edit</button><button class="btn btn-red btn-sm" data-act="cancel" data-id="'+esc(v.id)+'">Cancel</button>';
     else a='<button class="btn btn-sm" data-act="edit" data-id="'+esc(v.id)+'">Edit</button>'+(v.status==='Cancelled'?'<button class="btn btn-sm" data-act="reopen" data-id="'+esc(v.id)+'">Reopen request</button>':'');
     return '<article class="vcard'+(date(v)===today&&isConf?' is-today':'')+'">'+chip(v)+'<div class="vhead"><h3>'+esc(name)+'</h3>'+pills+'</div><div class="meta">'+meta.join('')+'</div><div class="meta">'+contact+'</div>'+(notes?'<div style="grid-column:2;display:grid;gap:.35rem">'+notes+'</div>':'')+'<div class="meta" style="grid-column:2;font-size:.8rem">'+esc(v.ref)+' · '+(v.source==='Website'?'Website request':'Added by team')+' · '+esc(v.submittedAt)+'</div><div class="vacts">'+a+'</div></article>';
   }
@@ -494,6 +508,8 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
     if(!v) return;
     if(a==='confirm'||a==='edit') return openDlg(v,a);
     if(a==='wa'){ window.open('https://wa.me/'+waNum(v.mobile)+'?text='+encodeURIComponent(waMsg(v)),'_blank','noopener'); return }
+    if(a==='remindWa'){ window.open('https://wa.me/'+waNum(v.mobile)+'?text='+encodeURIComponent(remindMsg(v)),'_blank','noopener'); return }
+    if(a==='remindMail'){ btn.disabled=true; try{ var jr=await api('remind',{id:v.id}); Object.assign(v,jr.visit); render(); toast('Reminder emailed to '+v.email) }catch(e){ toast(e.message); btn.disabled=false } return }
     if(a==='copy'){ copy(link(v)); return }
     if(a==='notice'){ printNotice(v); return }
     var status={complete:'Completed',cancel:'Cancelled',reopen:'Requested'}[a];
@@ -503,8 +519,28 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
     try{ var j=await api('status',{id:v.id,status:status}); Object.assign(v,j.visit); render(); toast((v.schoolName||v.contactName)+' → '+status) }
     catch(e){ toast(e.message); btn.disabled=false }
   }
+  /* Invitation & reminder messages: programme, school, date & time, group size, what's included,
+     factory location (Google Maps link) and contact number. */
+  var PROGRAM=CFG.PROGRAM_NAME||'Little Chef Factory Experience by Pista House';
+  var INCLUDED=CFG.INCLUDED||['Guided factory tour with the Little Chef team','Official Little Chef certificate for every student','Little Chef Factory Passport','Special Pista House cookie box','Group photo memory','Refreshments and a complimentary meal'];
+  var MAPS=CFG.MAPS_URL||'https://www.google.com/maps/search/?api=1&query=Pista+House+Factory+Shamshabad+Hyderabad';
+  function groupSize(v){ return [n(v.children)?n(v.children)+' students':'', n(v.staff)?n(v.staff)+' teachers':''].filter(String).join(' + ') }
+  function details(v){
+    return '🎓 *Programme:* '+PROGRAM+'\n🏫 *School:* '+(v.schoolName||v.contactName)+'\n📅 *Date:* '+dLong(date(v))+(v.startTime?'\n⏰ *Time:* '+range(v.startTime,v.endTime).replace('–','to'):'')+
+      (groupSize(v)?'\n👧 *Group size:* '+groupSize(v):'')+(v.classes?'\n📚 *Classes:* '+v.classes:'')+
+      '\n\n🎁 *What’s included for every student:*\n'+INCLUDED.map(function(x){return '• '+x}).join('\n')+
+      '\n\n📍 *Factory location:* '+(CFG.FACTORY_ADDRESS||'Pista House Factory, Shamshabad, Hyderabad')+'\n🗺 Google Maps: '+MAPS+'\n(Please share this map link with your bus driver.)'+
+      (v.schoolNote?'\n\n📝 '+v.schoolNote:'');
+  }
+  function contactLine(){ return '📞 *Contact:* '+(CFG.PHONE_DISPLAY||'+91 91333 08091')+' (call or WhatsApp)'+(CFG.EMAIL?'\n✉️ '+CFG.EMAIL:'') }
   function waMsg(v){
-    return 'Dear '+(v.contactName||'Coordinator')+', greetings from *Little Chef by Pista House*! 🍪\n\nYour Little Chef Factory Experience is *CONFIRMED* ✅\n\n🏫 '+(v.schoolName||v.contactName)+'\n📅 '+dLong(date(v))+(v.startTime?'\n⏰ '+range(v.startTime,v.endTime):'')+'\n👧 '+n(v.children)+' students | 🧑‍🏫 '+n(v.staff)+' teachers\n📍 '+(CFG.FACTORY_ADDRESS||'Pista House Factory, Shamshabad, Hyderabad')+(v.schoolNote?'\n\n📝 '+v.schoolNote:'')+'\n\nPlease open this link to view and confirm your visit:\n'+link(v)+'\n\nFor help: '+(CFG.PHONE_DISPLAY||'+91 91333 08091')+'\nBake • Learn • Smile';
+    return 'Dear '+(v.contactName||'Coordinator')+', greetings from *Little Chef by Pista House*! 🍪\n\nYou’re invited! Your school visit is *CONFIRMED* ✅\n\n'+details(v)+
+      '\n\nPlease open this link to view and confirm your visit:\n'+link(v)+'\n\n'+contactLine()+'\n\nBake • Learn • Smile';
+  }
+  function remindMsg(v){
+    var d=date(v), t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1), when=d===today?'today':d===iso(t)?'tomorrow':'on '+dLong(d);
+    return 'Dear '+(v.contactName||'Coordinator')+', a friendly reminder from *Little Chef by Pista House* 🍪\n\nWe look forward to welcoming your students '+when+'!\n\n'+details(v)+
+      '\n\nYour booking: '+link(v)+'\n\n'+contactLine()+'\n\nBake • Learn • Smile';
   }
   function copy(t){ if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){toast('Confirmation link copied')},function(){prompt('Copy this link',t)}); else prompt('Copy this link',t) }
   function printNotice(v){
@@ -519,7 +555,7 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
   }
 
   /* dialog */
-  var F=['bookingFor','status','schoolName','contactName','mobile','email','visitDate','startTime','endTime','children','staff','helpers','classes','reportingTime','city','schoolNote','internalNote'];
+  var F=['status','schoolName','contactName','mobile','email','visitDate','startTime','endTime','children','staff','helpers','classes','reportingTime','city','schoolNote','internalNote'];
   function openDlg(v,mode){
     editing=v||null;
     F.forEach(function(k){ var el=$('#v-'+k); el.value=v&&v[k]!=null?v[k]:''; el.closest('.f').classList.remove('bad') });
@@ -530,7 +566,7 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
       if(!v.endTime) $('#v-endTime').value=/after/i.test(v.preferredTime||'')?'14:00':'13:00';
       if(!v.reportingTime) $('#v-reportingTime').value='10:00';
     }
-    if(!v){ $('#v-bookingFor').value='School'; $('#v-status').value='Confirmed'; $('#v-city').value='Hyderabad'; $('#v-startTime').value='11:00'; $('#v-endTime').value='13:00'; $('#v-reportingTime').value='10:00' }
+    if(!v){ $('#v-status').value='Confirmed'; $('#v-city').value='Hyderabad'; $('#v-startTime').value='11:00'; $('#v-endTime').value='13:00'; $('#v-reportingTime').value='10:00' }
     $('#dlgTitle').textContent=mode==='confirm'?'Confirm visit':v?'Edit visit':'Add a visit';
     $('#delBtn').hidden=!v; $('#delBtn').dataset.armed=''; $('#delBtn').textContent='Delete';
     syncEmailBox(); $('#v-sendEmail').checked=mode==='confirm'||!v;
@@ -540,7 +576,7 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
     var conf=$('#v-status').value==='Confirmed', has=!!$('#v-email').value.trim();
     $('#emailCheckWrap').style.display=conf?'':'none';
     $('#v-sendEmail').disabled=!has;
-    $('#emailCheckText').textContent=has?'Send confirmation email to the school':'Add the school\u2019s email to send a confirmation email (you can still send it on WhatsApp)';
+    $('#emailCheckText').textContent=has?'Send invitation email to the school':'Add the school\u2019s email to send the invitation by email (you can still send it on WhatsApp)';
   }
   function updSave(){ $('#saveBtn').textContent=$('#v-status').value==='Confirmed'&&(!editing||editing.status!=='Confirmed')?'Confirm visit':'Save' }
   $('#v-status').onchange=function(){ syncEmailBox(); updSave() };
@@ -570,8 +606,8 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
     finally{ btn.disabled=false; updSave() }
   });
   function showDone(v,j){
-    var mail=j.emailed?'✉️ Confirmation email sent to <b>'+esc(v.email)+'</b>.':(j.emailError?'⚠️ Email not sent: '+esc(j.emailError):'No email was sent.');
-    $('#doneBody').innerHTML='<img src="assets/mascot.webp" alt=""><h3 style="font-size:1.4rem">'+esc(v.schoolName||v.contactName)+'</h3><p style="margin:.3rem 0 0;font-weight:700">'+esc(dLong(date(v)))+(v.startTime?' · '+esc(range(v.startTime,v.endTime)):'')+'</p><p style="margin:.8rem 0 0">'+mail+'</p><p style="margin:.4rem 0 0">Now send the confirmation on WhatsApp too. The school can tap the link to confirm their attendance.</p><div class="btns"><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+waNum(v.mobile)+'?text='+encodeURIComponent(waMsg(v))+'">Send WhatsApp confirmation</a><button class="btn" type="button" id="dCopy">Copy link</button><button class="btn" type="button" id="dNotice">🖨 Staff notice</button></div>';
+    var mail=j.emailed?'✉️ Invitation email sent to <b>'+esc(v.email)+'</b>.':(j.emailError?'⚠️ Email not sent: '+esc(j.emailError):'No email was sent.');
+    $('#doneBody').innerHTML='<img src="assets/mascot.webp" alt=""><h3 style="font-size:1.4rem">'+esc(v.schoolName||v.contactName)+'</h3><p style="margin:.3rem 0 0;font-weight:700">'+esc(dLong(date(v)))+(v.startTime?' · '+esc(range(v.startTime,v.endTime)):'')+'</p><p style="margin:.8rem 0 0">'+mail+'</p><p style="margin:.4rem 0 0">Now send the invitation on WhatsApp too. The school can tap the link to confirm their attendance.</p><div class="btns"><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+waNum(v.mobile)+'?text='+encodeURIComponent(waMsg(v))+'">Send WhatsApp invitation</a><button class="btn" type="button" id="dCopy">Copy link</button><button class="btn" type="button" id="dNotice">🖨 Staff notice</button></div>';
     $('#dCopy').onclick=function(){ copy(link(v)) }; $('#dNotice').onclick=function(){ printNotice(v) };
     $('#doneDlg').showModal();
   }
@@ -582,6 +618,35 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
 
   /* ---------- calendar ---------- */
   var cal={y:now.getFullYear(),m:now.getMonth()}, calSel=today;
+  function gotAvail(j){ if(j && Array.isArray(j.blocked)) blocked=j.blocked; if(j && Array.isArray(j.closedDays)) closedDays=j.closedDays.map(Number) }
+  function blockOf(di){ for(var i=0;i<blocked.length;i++) if(blocked[i].date===di) return blocked[i]; return null }
+  // Why a day is closed to school bookings ('' when it is open). Matches the website calendar.
+  function closedWhy(di){
+    var b=blockOf(di), d=pd(di);
+    if(b && b.state==='Blocked') return b.reason||'Blocked';
+    if(d && closedDays.indexOf(d.getDay())>-1 && !(b && b.state==='Open')) return 'Closed every '+DAYL[d.getDay()];
+    return '';
+  }
+  function availPanel(){
+    return '<div class="avail"><div class="row"><b>Closed every week:</b>'+DAYL.map(function(dn,i){ return '<label class="wd"><input type="checkbox" data-wd="'+i+'"'+(closedDays.indexOf(i)>-1?' checked':'')+'> '+dn.slice(0,3)+'</label>' }).join('')+'</div>'+
+      '<div class="row"><b>Block dates:</b><input type="date" id="blkFrom" aria-label="From"> to <input type="date" id="blkTo" aria-label="To (optional)"><input type="text" id="blkReason" maxlength="120" placeholder="Reason, e.g. Diwali holiday"><button class="btn btn-sm btn-red" type="button" id="blkBtn">Block</button><button class="btn btn-sm" type="button" id="opnBtn">Open</button></div>'+
+      '<p class="hint">Schools only see open dates on the website. Booked days (a confirmed visit), blocked days and weekly closed days are greyed out. Tap a day below to block or open just that day.</p></div>';
+  }
+  function datesBetween(a,b){ var out=[], d=pd(a), e=pd(b||a); if(!d||!e) return out; if(e<d){ var t=d; d=e; e=t } while(d<=e && out.length<400){ out.push(iso(d)); d.setDate(d.getDate()+1) } return out }
+  async function changeDates(kind,dates,reason,btn){
+    if(!dates.length){ toast('Pick a date first'); return }
+    if(btn) btn.disabled=true;
+    try{ var j=await api(kind==='block'?'blockDates':'openDates',{dates:dates,reason:reason||''}); gotAvail(j); render(); toast((kind==='block'?'Blocked ':'Opened ')+dates.length+' day'+(dates.length>1?'s':'')) }
+    catch(e){ toast(e.message); if(btn) btn.disabled=false }
+  }
+  function bindAvail(){
+    $$('.avail [data-wd]').forEach(function(cb){ cb.onchange=async function(){
+      var days=$$('.avail [data-wd]').filter(function(x){return x.checked}).map(function(x){return Number(x.dataset.wd)});
+      try{ var j=await api('closedDays',{days:days}); gotAvail(j); render(); toast('Weekly closed days updated') }catch(e){ toast(e.message); cb.checked=!cb.checked }
+    } });
+    $('#blkBtn').onclick=function(){ changeDates('block',datesBetween($('#blkFrom').value,$('#blkTo').value),$('#blkReason').value.trim(),this) };
+    $('#opnBtn').onclick=function(){ changeDates('open',datesBetween($('#blkFrom').value,$('#blkTo').value),'',this) };
+  }
   function onDay(dIso){ return visits.filter(function(v){ return v.status!=='Cancelled' && date(v)===dIso }).sort(function(a,b){ var o={Confirmed:0,Completed:1,Requested:2}; return (o[a.status]-o[b.status])||String(a.startTime).localeCompare(String(b.startTime)) }) }
   function calendar(){
     var first=new Date(cal.y,cal.m,1), start=new Date(first); var wd=(first.getDay()+6)%7; start.setDate(1-wd);
@@ -591,31 +656,43 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
       if(i===35 && out) break;
       var conf=list.filter(function(v){return v.status!=='Requested'}), st=conf.reduce(function(a,v){return a+n(v.children)},0);
       var evs=list.slice(0,3).map(function(v){ return '<span class="ev '+v.status+'" title="'+esc((v.schoolName||v.contactName)+' · '+v.status)+'">'+(v.startTime?esc(t12(v.startTime).replace(':00','').replace(' ',''))+' ':'')+esc(v.schoolName||v.contactName)+'</span>' }).join('')+(list.length>3?'<span class="ev more">+'+(list.length-3)+' more</span>':'');
-      cells+='<button type="button" class="day'+(out?' out':'')+(di===today?' today':'')+(di===calSel?' sel':'')+(d.getDay()===0?' sun':'')+'" data-d="'+di+'" aria-label="'+esc(dLong(di))+', '+list.length+' bookings"><span class="dtop"><span class="dn">'+d.getDate()+'</span>'+(st?'<small>👧 '+st+'</small>':'')+'</span>'+evs+(conf.length>1?'<span class="warn">⚠ '+conf.length+' schools</span>':'')+'<span class="dots">'+list.map(function(v){return '<i class="'+v.status+'"></i>'}).join('')+'</span></button>';
+      var why=closedWhy(di), bk=blockOf(di);
+      cells+='<button type="button" class="day'+(out?' out':'')+(di===today?' today':'')+(di===calSel?' sel':'')+(d.getDay()===0?' sun':'')+(why?' closed':'')+'" data-d="'+di+'" aria-label="'+esc(dLong(di))+', '+list.length+' bookings'+(why?', closed: '+esc(why):'')+'"><span class="dtop"><span class="dn">'+d.getDate()+'</span>'+(st?'<small>👧 '+st+'</small>':'')+'</span>'+(bk&&bk.state==='Blocked'?'<span class="blk" title="'+esc(why)+'">⛔ '+esc(why)+'</span>':'')+evs+(conf.length>1?'<span class="warn">⚠ '+conf.length+' schools</span>':'')+'<span class="dots">'+list.map(function(v){return '<i class="'+v.status+'"></i>'}).join('')+'</span></button>';
     }
-    return '<div class="cal-top"><div class="mnav"><button class="round" id="cPrev" aria-label="Previous month">‹</button><b>'+MONL[cal.m]+' '+cal.y+'</b><button class="round" id="cNext" aria-label="Next month">›</button><button class="btn btn-sm" id="cToday" style="margin-left:.3rem">Today</button></div><div class="cal-legend"><span style="--c:var(--tidal)">Confirmed</span><span class="lg-req">Requested (preferred date)</span><span style="--c:var(--scandal)">Completed</span></div></div>'+
+    return '<div class="cal-top"><div class="mnav"><button class="round" id="cPrev" aria-label="Previous month">‹</button><b>'+MONL[cal.m]+' '+cal.y+'</b><button class="round" id="cNext" aria-label="Next month">›</button><button class="btn btn-sm" id="cToday" style="margin-left:.3rem">Today</button></div><div class="cal-legend"><span style="--c:var(--tidal)">Confirmed</span><span class="lg-req">Requested (preferred date)</span><span style="--c:var(--scandal)">Completed</span><span class="lg-closed">Closed to schools</span></div></div>'+availPanel()+
       '<div class="cal"><div class="cal-head"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div><div class="cal-grid">'+cells+'</div></div><div class="daypanel" id="dayPanel">'+dayPanel(calSel)+'</div>';
   }
   function dayPanel(di){
     var list=onDay(di);
-    return '<h3>'+esc(dLong(di))+'<button class="btn btn-blue btn-sm" type="button" id="calAdd" data-d="'+di+'">＋ Add visit on this day</button></h3>'+(list.length?'<div class="list">'+list.map(card).join('')+'</div>':'<div class="empty"><b>No visits on this day.</b><p style="margin:.3rem 0 0">The day is free for a school booking.</p></div>');
+    var why=closedWhy(di), booked=list.filter(function(v){return v.status==='Confirmed'||v.status==='Completed'}).length;
+    var box='<div class="blockbox'+(why?' is-closed':'')+'">'+(why?'<b>⛔ Closed to school bookings: '+esc(why)+'</b><button class="btn btn-sm btn-tidal" type="button" id="dayOpen">Open this day for bookings</button>'
+      :booked?'<b>🔒 Booked: schools can’t pick this day on the website.</b>'
+      :'<b>✅ Open: schools can pick this day.</b><input type="text" id="dayReason" maxlength="120" placeholder="Reason (optional), e.g. Holiday"><button class="btn btn-sm btn-red" type="button" id="dayBlock">Block this day</button>')+'</div>';
+    return '<h3>'+esc(dLong(di))+'<button class="btn btn-blue btn-sm" type="button" id="calAdd" data-d="'+di+'">＋ Add visit on this day</button></h3>'+box+(list.length?'<div class="list">'+list.map(card).join('')+'</div>':'<div class="empty"><b>No visits on this day.</b><p style="margin:.3rem 0 0">No school visits on this day yet.</p></div>');
   }
   function bindCal(){
     $('#cPrev').onclick=function(){ cal.m--; if(cal.m<0){cal.m=11;cal.y--} render() };
     $('#cNext').onclick=function(){ cal.m++; if(cal.m>11){cal.m=0;cal.y++} render() };
+    bindAvail();
     $('#cToday').onclick=function(){ cal={y:now.getFullYear(),m:now.getMonth()}; calSel=today; render() };
     $$('.cal-grid .day').forEach(function(b){ b.onclick=function(){ calSel=b.dataset.d; var d=pd(calSel); if(d.getMonth()!==cal.m){ cal={y:d.getFullYear(),m:d.getMonth()} } render(); var p=$('#dayPanel'); if(p&&window.innerWidth<760) p.scrollIntoView({behavior:'smooth',block:'start'}) } });
     bindDayPanel();
   }
   function bindDayPanel(){
     $('#calAdd').onclick=function(){ var d=this.dataset.d; openDlg(null,'add'); $('#v-visitDate').value=d; dateWarn() };
+    var db=$('#dayBlock'), dO=$('#dayOpen');
+    if(db) db.onclick=function(){ changeDates('block',[calSel],$('#dayReason').value.trim(),this) };
+    if(dO) dO.onclick=function(){ changeDates('open',[calSel],'',this) };
     $$('#dayPanel [data-act]').forEach(function(b){ b.onclick=function(){ act(b.dataset.act,find(b.dataset.id),b) } });
   }
   /* warn about double booking in the dialog */
   function dateWarn(){
     var d=$('#v-visitDate').value, box=$('#dateWarn'); if(!box){ box=document.createElement('p'); box.id='dateWarn'; box.className='datewarn'; $('#v-visitDate').closest('.grid3').after(box) }
     var others=d?onDay(d).filter(function(v){ return (!editing||v.id!==editing.id) && v.status!=='Requested' }):[];
-    if(others.length){ box.hidden=false; box.textContent='⚠ Already booked on this day: '+others.map(function(v){return (v.schoolName||v.contactName)+(v.startTime?' ('+range(v.startTime,v.endTime)+')':'')}).join(', ') } else box.hidden=true;
+    var msg=[], why=d?closedWhy(d):'';
+    if(others.length) msg.push('⚠ Already booked on this day: '+others.map(function(v){return (v.schoolName||v.contactName)+(v.startTime?' ('+range(v.startTime,v.endTime)+')':'')}).join(', '));
+    if(why) msg.push('⚠ This day is closed to school bookings ('+why+').');
+    if(msg.length){ box.hidden=false; box.textContent=msg.join(' ') } else box.hidden=true;
   }
   $('#v-visitDate').addEventListener('input',dateWarn); $('#v-visitDate').addEventListener('change',dateWarn);
 
@@ -651,7 +728,7 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
   function bindDash(){
     $$('#view [data-act]').forEach(function(b){ b.onclick=function(){ act(b.dataset.act,find(b.dataset.id),b) } });
     $('#csvAll').onclick=function(){
-      var cols=['ref','status','source','submittedAt','bookingFor','schoolName','contactName','mobile','email','children','staff','helpers','classes','city','preferredDate','alternateDate','preferredTime','visitDate','startTime','endTime','reportingTime','schoolAck','notes','schoolNote','internalNote'];
+      var cols=['ref','status','source','submittedAt','bookingFor','schoolName','contactName','mobile','email','children','staff','helpers','classes','city','preferredDate','alternateDate','preferredTime','visitDate','startTime','endTime','reportingTime','schoolAck','emailSent','reminderSent','notes','schoolNote','internalNote'];
       var csv=[cols.join(',')].concat(visits.map(function(v){ return cols.map(function(c){ var x=String(v[c]==null?'':v[c]); if(/^[=+\-@\t\r]/.test(x)) x="'"+x; return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x }).join(',') })).join('\n');
       var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})); a.download='little-chef-bookings-'+today+'.csv'; document.body.appendChild(a); a.click(); a.remove();
     };
@@ -660,9 +737,9 @@ dialog::backdrop{background:rgba(11,34,112,.45)}
   var lastReq=null;
   setInterval(async function(){
     if(!auth || document.hidden || $('#dlg').open || $('#blogDlg').open) return;
-    try{ var j=await api('list'); visits=j.visits||[]; var r=visits.filter(function(v){return v.status==='Requested'}).length;
+    try{ var j=await api('list'); visits=j.visits||[]; gotAvail(j); var r=visits.filter(function(v){return v.status==='Requested'}).length;
       if(lastReq!==null && r>lastReq){ toast('🔔 New booking request received!'); $('#sNew').parentNode.classList.add('newflash'); setTimeout(function(){ $('#sNew').parentNode.classList.remove('newflash') },2600) }
-      lastReq=r; document.title=(r?'('+r+') ':'')+'Visit Planner | Little Chef'; $('#syncInfo').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); if(tab!=='blog') render();
+      lastReq=r; document.title=(r?'('+r+') ':'')+'Visit Planner | Little Chef'; $('#syncInfo').textContent='Updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); if(tab!=='blog' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#view input'))) render();
     }catch(e){}
   },60000);
 
