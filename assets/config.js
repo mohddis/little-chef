@@ -4,7 +4,7 @@
 window.LC_CONFIG = {
   // Google Apps Script web app URL (see README.md, "Visit Planner setup").
   // While empty, booking requests are sent by WhatsApp instead.
-  API_URL: "https://script.google.com/macros/s/AKfycbx2DuARfFV6yn7n7YBom2o-TORU86NxvDuPgXSXkekTL1PCDxZPMHHgwSPK5nHsnXeI4Q/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbxs7NWvOgSstTKYTII_aJJ4687MeeyaAXSEcae3nQ6th4iDgqvYdIKDnZ0K8sRZMck/exec",
 
   // WhatsApp / phone
   WHATSAPP: "919133308091",
