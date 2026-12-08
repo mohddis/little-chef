@@ -43,6 +43,9 @@ Open **https://www.littlechefs.in/planner.html** and enter the team PIN.
 
 > After editing `Code.gs` later: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
 > The URL stays the same.
+>
+> **Automatic reminder emails (once):** in Apps Script choose **installReminders** in the function dropdown → **Run**
+> → allow the permission. Every morning at about 9 AM, schools with a confirmed visit the next day get a reminder email.
 
 ### Planner security
 
@@ -54,13 +57,39 @@ Open **https://www.littlechefs.in/planner.html** and enter the team PIN.
 
 ### How the planner works
 
-1. A school fills in the booking form → it appears under **Requests** (and the team gets an email alert).
+Little Chef factory visits are for **schools only**: the website form has no parent/family option, and
+the backend rejects requests without a school name. (A future meal box for parents should get its own page.)
+
+1. A school picks an **open date** on the website calendar and sends the form → it appears under **Requests** (and the team gets an email alert).
 2. Tap **Confirm visit** → set date, batch time, students, teachers, staff reporting time.
-3. The school automatically gets a **confirmation email** (if they gave an email).
-4. Tap **Send WhatsApp confirmation** → WhatsApp opens with the full message and their confirmation link.
+3. The school automatically gets the **invitation email** (if they gave an email).
+4. Tap **Send WhatsApp invitation** → WhatsApp opens with the invitation and their confirmation link.
+   The invitation shows the programme name, school, date and time, group size, what's included,
+   the factory's Google Maps link and the contact number.
 5. The school opens the link and taps **"Yes, we confirm our visit"** → the planner shows **School confirmed**.
-6. **Calendar** shows every booking by day (confirmed, requested and completed), warns about double bookings, and lets you add a visit on any free day. **Staff notice** prints the internal factory notice. **Schedule** shows the month table with totals.
-7. After the visit tap **Mark done**. Phone bookings can be added with **Add visit**.
+6. Before the visit: **⏰ WhatsApp reminder** sends a reminder on WhatsApp; **✉️ Email reminder** emails it.
+   Reminder emails also go out automatically the morning before each visit once `installReminders` has been run (see below).
+7. **Calendar** shows every booking by day, warns about double bookings, and lets you add a visit on any day. **Staff notice** prints the internal factory notice. **Schedule** shows the month table with totals.
+8. After the visit tap **Mark done**. Phone bookings can be added with **Add visit**.
+
+### Open dates on the booking calendar
+
+The website calendar only lets schools pick open dates. A day is greyed out when:
+
+- a school visit is already **Confirmed** (or Completed) on that day (one school per day, `MAX_VISITS_PER_DAY` in `Code.gs`),
+- the team has **blocked** it (holidays, maintenance, staff training), or
+- it is a **weekly closed day** (Sunday to start with).
+
+Manage this in the planner's **🗓 Calendar** tab: tick the weekly closed days, block or open a range of dates
+with a reason, or tap any day and use **Block this day** / **Open this day for bookings** (opening a Sunday
+makes just that Sunday bookable). Blocked days are saved in the **Blocked Dates** tab of the Google Sheet.
+Schools only see that a date is unavailable, never why or who booked it.
+
+### Factory location link
+
+The Google Maps link is `MAPS_URL` in `assets/config.js` **and** in `apps-script/Code.gs` (keep both the same).
+For the exact pin: open the factory in Google Maps → **Share** → **Copy link**, then paste it into both places.
+The programme name and the "what's included" list are also set in both files (`PROGRAM_NAME`, `INCLUDED`).
 
 ### Writing blog posts
 
